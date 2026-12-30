@@ -1,0 +1,22 @@
+name: payment-outage-recovery
+description: Simulates a sustained payment outage (100% unavailable for 7s, including retries) followed by recovery, demonstrating circuit breaker fail-fast protection.
+seed: 2026
+duration_s: 18
+rps: 5
+max_concurrency: 6
+workload_mix:
+  create_order: 0.8
+  check_inventory: 0.1
+  get_order: 0.1
+fault:
+  dependency: payment
+  fault_type: unavailable
+  fault_pct: 100
+  start_offset_s: 3
+  end_offset_s: 10
+  delay_ms: 0
+  retry_fault_pct: 100
+thresholds:
+  min_success_rate_pct: 50
+  max_p95_ms: 1500
+  max_retry_amplification: 2.0

@@ -1,0 +1,22 @@
+name: inventory-5xx-burst
+description: Simulates a transient 5xx burst on the inventory service (60% of calls fail on first attempt, 15% on retry) to observe retry recovery and tail latency tradeoffs.
+seed: 1337
+duration_s: 15
+rps: 6
+max_concurrency: 8
+workload_mix:
+  create_order: 0.5
+  check_inventory: 0.4
+  get_order: 0.1
+fault:
+  dependency: inventory
+  fault_type: error_5xx
+  fault_pct: 60
+  start_offset_s: 3
+  end_offset_s: 10
+  delay_ms: 0
+  retry_fault_pct: 15
+thresholds:
+  min_success_rate_pct: 85
+  max_p95_ms: 1200
+  max_retry_amplification: 2.0

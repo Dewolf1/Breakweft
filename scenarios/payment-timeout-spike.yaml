@@ -1,0 +1,22 @@
+name: payment-timeout-spike
+description: Injects a 1.5s latency spike on 80% of payment calls during the middle window to compare long naive waits against bounded timeouts with retries.
+seed: 42
+duration_s: 15
+rps: 6
+max_concurrency: 8
+workload_mix:
+  create_order: 0.7
+  check_inventory: 0.2
+  get_order: 0.1
+fault:
+  dependency: payment
+  fault_type: delay
+  fault_pct: 80
+  start_offset_s: 3
+  end_offset_s: 10
+  delay_ms: 1500
+  retry_fault_pct: 20
+thresholds:
+  min_success_rate_pct: 80
+  max_p95_ms: 1500
+  max_retry_amplification: 2.0
