@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
+import json
 from pathlib import Path
 from unittest.mock import patch
 
 import httpx
+import pytest
 from typer.testing import CliRunner
 
 from breakweft.cli import app
@@ -27,6 +29,36 @@ def test_cli_validate_rejects_corrupted_yaml(tmp_path: Path) -> None:
     result = runner.invoke(app, ["validate", str(bad)])
     assert result.exit_code == 1
     assert "Invalid scenario" in result.output
+
+
+def test_cli_validate_json_reports_validated_scenario() -> None:
+    sample = Path(__file__).resolve().parents[2] / "scenarios/payment-timeout-spike.yaml"
+    result = runner.invoke(app, ["validate", str(sample), "--json"])
+    assert result.exit_code == 0
+    payload = json.loads(result.stdout)
+    assert payload["valid"] is True
+    assert payload["scenario"]["name"] == "payment-timeout-spike"
+    assert payload["scenario"]["seed"] == 42
+    assert payload["scenario"]["fault"]["dependency"] == "payment"
+
+
+@pytest.mark.parametrize(
+    ("contents", "expected"),
+    [
+        ("name: [", "Invalid scenario definition"),
+        ("name: example\nrps: 0\n", "rps"),
+        (None, "Scenario file not found"),
+    ],
+)
+def test_cli_validate_json_errors(tmp_path: Path, contents: str | None, expected: str) -> None:
+    path = tmp_path / "scenario.yaml"
+    if contents is not None:
+        path.write_text(contents, encoding="utf-8")
+    result = runner.invoke(app, ["validate", "--json", str(path)])
+    assert result.exit_code == 1
+    payload = json.loads(result.stdout)
+    assert payload["valid"] is False
+    assert expected in payload["error"]
 
 
 def test_cli_run_exits_nonzero_on_threshold_breach(tmp_path: Path) -> None:

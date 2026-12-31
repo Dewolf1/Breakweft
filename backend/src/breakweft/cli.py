@@ -22,24 +22,35 @@ app = typer.Typer(
 )
 
 
-def _load_scenario_yaml(path: Path) -> ScenarioConfig:
-    if not path.exists():
-        typer.secho(f"Error: Scenario file not found: {path}", fg=typer.colors.RED, err=True)
-        raise typer.Exit(code=1)
+def _load_scenario_yaml(path: Path, *, json_output: bool = False) -> ScenarioConfig:
     try:
         raw = yaml.safe_load(path.read_text(encoding="utf-8"))
         return ScenarioConfig.model_validate(raw)
+    except FileNotFoundError:
+        error = f"Scenario file not found: {path}"
+    except (OSError, UnicodeError) as exc:
+        error = f"Cannot read scenario file: {exc}"
     except (yaml.YAMLError, ValidationError) as exc:
-        typer.secho(f"Error: Invalid scenario definition:\n{exc}", fg=typer.colors.RED, err=True)
-        raise typer.Exit(code=1) from exc
+        error = f"Invalid scenario definition:\n{exc}"
+
+    if json_output:
+        typer.echo(json.dumps({"valid": False, "error": error}))
+    else:
+        typer.secho(f"Error: {error}", fg=typer.colors.RED, err=True)
+    raise typer.Exit(code=1)
 
 
 @app.command()
 def validate(
     scenario_file: Path = typer.Argument(..., help="Path to a Breakweft scenario YAML file."),
+    json_output: bool = typer.Option(False, "--json", help="Print validation results as JSON."),
 ) -> None:
     """Validate a scenario YAML file against server-side bounds."""
-    cfg = _load_scenario_yaml(scenario_file)
+    cfg = _load_scenario_yaml(scenario_file, json_output=json_output)
+    if json_output:
+        typer.echo(json.dumps({"valid": True, "scenario": cfg.model_dump(mode="json")}))
+        return
+
     typer.secho(
         f"Valid scenario: {cfg.name} (seed={cfg.seed}, duration={cfg.duration_s}s, "
         f"rps={cfg.rps}, fault={cfg.fault.dependency}:{cfg.fault.fault_type}"

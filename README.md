@@ -90,6 +90,9 @@ Sample scenarios live in [`scenarios/`](scenarios/):
 # Validate scenario bounds offline
 backend/.venv/bin/breakweft validate scenarios/payment-timeout-spike.yaml
 
+# Emit a single JSON object for CI
+backend/.venv/bin/breakweft validate scenarios/payment-timeout-spike.yaml --json
+
 # Run naive baseline and resilient candidate against local controller
 backend/.venv/bin/breakweft run scenarios/payment-timeout-spike.yaml --mode naive -o baseline.json
 backend/.venv/bin/breakweft run scenarios/payment-timeout-spike.yaml --mode resilient -o candidate.json
@@ -97,6 +100,11 @@ backend/.venv/bin/breakweft run scenarios/payment-timeout-spike.yaml --mode resi
 # Compare two stored runs (exits with code 2 on reliability threshold breach)
 backend/.venv/bin/breakweft compare <baseline-run-id> <candidate-run-id> --format md -o report.md
 ```
+
+`validate --json` writes one object to stdout. On success (exit 0),
+`{"valid": true, "scenario": {...}}` contains the validated configuration including defaults.
+For unreadable files, malformed YAML or invalid scenario bounds (exit 1), the shape is
+`{"valid": false, "error": "…"}`. Treat the error string as a human-readable diagnostic.
 
 ## Verification Suite
 
